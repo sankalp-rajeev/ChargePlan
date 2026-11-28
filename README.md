@@ -36,7 +36,7 @@ make real-results    # python -m experiments.real_data --scenarios data/processe
 make demo-real       # python -m visualizer.app --scenarios data/processed --results results/real
 ```
 
-Each target is a single Python command (shown after `#`), so the commands also work where `make` is not installed. `make experiments` takes about a minute (50 s on an Intel Core i9-14900HX). `make real-results` and `make demo-real` need the real-data scenarios in `data/processed` (see below).
+Each target is a single Python command (shown after `#`), so the commands also work where `make` is not installed. `make experiments` takes about a minute (62 s on an Intel Core i9-14900HX). `make real-results` and `make demo-real` need the real-data scenarios in `data/processed` (see below).
 
 Any algorithm on any graph, through the shared CLI:
 
@@ -66,7 +66,7 @@ This writes five scenarios (no charge, one stop, multi-stop, mixed charger speed
 From `make experiments` at seed 505. Full tables, methods, and limitations are in [experiments/README.md](experiments/README.md).
 
 - **Correctness (Experiment A).** On 200 designed graphs small enough to enumerate, label-setting, A\*, and the exact solver agree on feasibility and on the full (time, stops, distance) label: 0 mismatches. 160 graphs are feasible, 120 need charging, and 40 are infeasible.
-- **A\* against label-setting (Experiment J).** On 216 synthetic networks, A\* returns the same label on all 216 and expands a median 17.2% fewer states (interquartile range 13.1–23.3%, from 1.3% to 43.2%). The saving is largest on straight corridors with one road speed and smallest on detoured roads with mixed speeds. **A\* is not faster in wall-clock time.** Its median runtime ratio over label-setting is 1.06 (IQR 0.96–1.16), the pooled ratio is 1.01, and A\* was slower on 141 of the 216 instances (65%), so on this suite the states it saves do not turn into a runtime saving. Expanded states are the reproducible measurement. Runtime is noisy and machine-dependent.
+- **A\* against label-setting (Experiment J).** On 216 synthetic networks, A\* returns the same label on all 216 and expands a median 17.2% fewer states (interquartile range 13.1–23.3%, from 1.3% to 43.2%). The saving is largest on straight corridors with one road speed and smallest on detoured roads with mixed speeds. **A\* is not faster in wall-clock time.** Its median runtime ratio over label-setting is 1.07 (IQR 0.93–1.18), the pooled ratio is 0.99, and A\* was slower on 136 of the 216 instances (63%), so on this suite the states it saves do not turn into a runtime saving. Expanded states are the reproducible measurement. Runtime is noisy and machine-dependent.
 - **Optimizer against the FRC baseline (Experiment B).** Of 270 synthetic corridor instances, 267 are solved by both algorithms and 3 by neither. The optimizer is never slower than the baseline, and its trips are a median 13.4% faster (pooled 14.5%).
 - **Other sweeps.** C (SOC step), D (charger count), E (battery capacity), F (initial SOC), G (charger density), H (charger speed), and I (the five real scenarios) are in [experiments/README.md](experiments/README.md), with the plots in `plots/`.
 
