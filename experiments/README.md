@@ -213,7 +213,7 @@ Local log-log slopes between consecutive counts (a description of two medians, n
 - **Peak states stored.** `peak_states_stored` is the size of the best-label table, so it tracks the expanded states closely (2–6% more). It does not include the stale entries in the heap that the `O(S·|E| + M·S)` memory bound refers to, so it cannot confirm that bound.
 - **Runtime.** Runtime tracks the edge count and grows with slope about 2 in the node count. This family has a dense graph: the mean out-degree is about 5.8, 16, 33, and 67 at the four counts, roughly two thirds of the node count. The runtime therefore matches the dense `O(M²·S·log(MS))` regime, and the sparse `O((Δ+1)·M·S·log(MS))` regime is not tested, because `Δ` grows with `M` here. Runtime per `(edge + node)·SOC-step` is roughly flat at 0.57, 0.59, 0.57, and 0.55 µs. The `log` factor in the bound is too small to see at four sizes, and I did not fit it.
 - **Spread.** The interquartile ranges are narrow (a few percent of the median for states). The pools are independent draws from one distribution and the reachable state space is large, so the replicates agree. Ten pools show that a result is not one lucky layout. They are not a test of unusual layouts such as a sparse region with a large gap, which this generator rarely creates.
-- **A\*.** A* expands 15–21% fewer states on these instances. This is a measured fact about this family, not a claim about other graphs.
+- **A\*.** A* expands 15–22% fewer states on these instances. This is a measured fact about this family, not a claim about other graphs.
 
 Four sizes cannot support an asymptotic claim, and I make none. The slopes are consistent with the bounds above and no more.
 
