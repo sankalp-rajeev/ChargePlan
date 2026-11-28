@@ -113,3 +113,69 @@ def test_street_map_is_the_default_basemap(sample):
     payload = build_payload(graph, config, result, trace)
     assert "const START_BASEMAP = 'street' in THEMES" in replay_html(payload, layout="map")
     assert "const START_BASEMAP = 'dark' in THEMES" in replay_html(payload, basemap="dark")
+
+
+def test_finale_marks_only_the_stations_where_the_plan_charges():
+    """Route nodes that are driven through must not get the charging marker."""
+    node = lambda i, kind, lon, rate: {  # noqa: E731
+        "id": i, "type": kind, "lat": 42.0, "lon": lon, "charge_rate_kw": rate
+    }
+    edge = lambda a, b, miles: {  # noqa: E731
+        "from": a, "to": b, "distance_miles": miles, "drive_time_minutes": miles
+    }
+    graph = {
+        "nodes": [
+            node("origin", "origin", -83.0, None),
+            node("pass", "charger", -83.2, 50),
+            node("stop", "charger", -83.4, 150),
+            node("destination", "destination", -83.8, None),
+        ],
+        "edges": [
+            edge("origin", "pass", 12),
+            edge("pass", "stop", 12),
+            edge("stop", "destination", 25),
+        ],
+    }
+    config = {
+        "origin": "origin",
+        "destination": "destination",
+        "battery_capacity_kwh": 40,
+        "initial_soc_kwh": 30,
+        "reserve_kwh": 0,
+        "consumption_kwh_per_mile": 1,
+        "soc_step_kwh": 1,
+    }
+    result, trace = capture(graph, config)
+    assert result["route_node_ids"] == ["origin", "pass", "stop", "destination"]
+    assert result["number_of_charging_stops"] == 1
+    payload = build_payload(graph, config, result, trace)
+    ids = [n["id"] for n in payload["nodes"]]
+    assert [ids[i] for i in payload["stop_nodes"]] == ["stop"]
+    page = replay_html(payload)
+    assert "P.stop_nodes" in page
+    # The old finale painted every interior route node as a stop, and left late-settled
+    # chargers in the settle-time yellow. Non-stop chargers now return to their base marker.
+    assert "k > 0 && k < P.route.length - 1" not in page
+    assert "type === 'charger' && !stopSet.has(c)) m.setStyle({ fillColor: m._base" in page
+    assert "r.setStyle({ opacity: stopSet.has(c) ? 0.9 : 0 })" in page
+
+
+def test_finale_caption_names_the_drawn_route_colour(sample):
+    graph, config = sample
+    result, trace = capture(graph, config)
+    page = replay_html(build_payload(graph, config, result, trace))
+    assert "Red path:" not in page
+    assert "${TH.routeName} path:" in page
+    assert "route: '#1565C0', routeName: 'Blue'" in page
+    assert "route: '#FF4D4D', routeName: 'Red'" in page
+
+
+def test_replay_mismatch_reports_a_different_label(sample):
+    from visualizer.app import replay_mismatch
+
+    graph, config = sample
+    traced, _trace = capture(graph, config)
+    assert replay_mismatch(dict(traced), traced) == ""
+    stale = dict(traced, total_time_minutes=traced["total_time_minutes"] + 5)
+    assert "total time" in replay_mismatch(stale, traced)
+    assert "status" in replay_mismatch(dict(traced, status="INFEASIBLE"), traced)

@@ -32,8 +32,9 @@ drive/charge timeline (H7), plus the greedy versus optimized comparison (H8).
 
 The comparison reads a second precomputed file, the ``greedy_frc`` baseline
 result for the same trip. ``--greedy`` or the sidebar sets it. When left blank
-the app looks for ``algorithm_result_greedy.json`` next to the result file. The
-main result is the optimized side.
+the app looks next to the result file for ``algorithm_result_greedy.json`` and then
+for ``greedy.json`` (the S9 runner's name), so a file under ``results/real/<id>/``
+finds its baseline. The main result is the optimized side.
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ DEFAULT_GRAPH = ROOT / "data" / "synthetic" / "canonical_graph.json"
 DEFAULT_RESULT = ROOT / "visualizer" / "mock_results" / "algorithm_result.json"
 DEFAULT_SCENARIOS_DIR = ROOT / "data" / "processed"
 DEFAULT_RESULTS_DIR = ROOT / "results" / "real"
-GREEDY_SIBLING = "algorithm_result_greedy.json"
+GREEDY_SIBLINGS = ("algorithm_result_greedy.json", "greedy.json")
 MAP_HEIGHT = 650
 SUMMARY_COLUMNS = 3
 
@@ -79,13 +80,16 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def find_greedy_result(result_path: str, greedy_path: str) -> Path | None:
     """Return the greedy baseline file to compare against, or ``None`` when there is none.
 
-    An explicit ``greedy_path`` wins. Otherwise use ``algorithm_result_greedy.json`` in
-    the same folder as the result file, if it exists.
+    An explicit ``greedy_path`` wins. Otherwise use the first of ``GREEDY_SIBLINGS``
+    (``algorithm_result_greedy.json``, then ``greedy.json``) that exists in the same
+    folder as the result file.
     """
     if greedy_path.strip():
         return Path(greedy_path.strip())
-    sibling = Path(result_path).parent / GREEDY_SIBLING
-    return sibling if sibling.is_file() else None
+    folder = Path(result_path).parent
+    return next(
+        (folder / name for name in GREEDY_SIBLINGS if (folder / name).is_file()), None
+    )
 
 
 def render_comparison_panel(st, result: dict, greedy_path: Path | None) -> None:
@@ -106,7 +110,7 @@ def render_comparison_panel(st, result: dict, greedy_path: Path | None) -> None:
     if greedy_path is None:
         st.info(
             "No greedy baseline result to compare. Set the greedy result in the sidebar, "
-            f"or put {GREEDY_SIBLING} next to the result file."
+            f"or put {' or '.join(GREEDY_SIBLINGS)} next to the result file."
         )
         return
     try:
@@ -146,7 +150,20 @@ def build_search_replay(
             greedy = load_result(greedy_path)
         except VisualizerInputError:
             greedy = None
-    traced, trace = capture(graph, trip, use_heuristic=algorithm == "astar")
+    from optimizer.model import InputError
+
+    try:
+        traced, trace = capture(graph, trip, use_heuristic=algorithm == "astar")
+    except (InputError, KeyError, TypeError, ValueError) as exc:
+        st.error(f"The search animation could not run on this graph and trip configuration: {exc}")
+        return None
+    mismatch = replay_mismatch(result, traced)
+    if mismatch:
+        st.warning(
+            "The animation re-ran the search, and its plan does not match the loaded result "
+            f"({mismatch}). The replay shows the re-run, not the file. Check that the trip "
+            "configuration is the one that produced this result."
+        )
     with st.spinner("Preparing the animation (road shapes are fetched once, then cached)..."):
         payload = build_payload(
             graph,
@@ -157,6 +174,27 @@ def build_search_replay(
             leg_geometry=road_geometry if road_lines else None,
         )
     return replay_html(payload, layout="map")
+
+
+def replay_mismatch(result: dict, traced: dict) -> str:
+    """Describe how the re-run ``traced`` differs from the loaded ``result``, or ``""``.
+
+    Compares status and the lexicographic label (total time, stops, distance), with a
+    small tolerance because the file stores rounded floats.
+    """
+    if result["status"] != traced["status"]:
+        return f"status {result['status']} in the file, {traced['status']} in the re-run"
+    if result["status"] != "FEASIBLE":
+        return ""
+    fields = (
+        ("total time", "total_time_minutes", " min", 1e-6),
+        ("stops", "number_of_charging_stops", "", 0),
+        ("distance", "total_distance_miles", " mi", 1e-6),
+    )
+    for label, key, unit, tolerance in fields:
+        if abs(float(result[key]) - float(traced[key])) > tolerance:
+            return f"{label} {result[key]}{unit} in the file, {traced[key]}{unit} in the re-run"
+    return ""
 
 
 @dataclass(frozen=True)
@@ -231,7 +269,7 @@ def select_file_inputs(st, args: argparse.Namespace) -> SelectedInputs:
         "Greedy result (greedy_frc, optional)",
         value=args.greedy,
         help="Baseline result for the comparison. Blank uses algorithm_result_greedy.json "
-        "next to the result file when it exists.",
+        "or greedy.json next to the result file when one exists.",
     )
     return SelectedInputs(
         graph=graph_path,

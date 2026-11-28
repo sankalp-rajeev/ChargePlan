@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -261,6 +262,35 @@ def test_find_greedy_result_prefers_explicit_path_and_tolerates_missing_sibling(
     sibling = tmp_path / "algorithm_result_greedy.json"
     sibling.write_text("{}", encoding="utf-8")
     assert find_greedy_result(str(result), "") == sibling
+
+
+def test_find_greedy_result_accepts_the_s9_runner_name(tmp_path: Path) -> None:
+    result = tmp_path / "label_setting.json"
+    assert find_greedy_result(str(result), "") is None
+    runner_name = tmp_path / "greedy.json"
+    runner_name.write_text("{}", encoding="utf-8")
+    assert find_greedy_result(str(result), "") == runner_name
+    # When both exist, algorithm_result_greedy.json is preferred.
+    legacy_name = tmp_path / "algorithm_result_greedy.json"
+    legacy_name.write_text("{}", encoding="utf-8")
+    assert find_greedy_result(str(result), "") == legacy_name
+
+
+def test_file_mode_finds_greedy_json_next_to_a_runner_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    shutil.copy(MOCK_OPTIMIZED, tmp_path / "label_setting.json")
+    shutil.copy(MOCK_GREEDY, tmp_path / "greedy.json")
+    app = run_app(
+        monkeypatch,
+        "--graph",
+        str(ROOT / "data" / "synthetic" / "canonical_graph.json"),
+        "--result",
+        str(tmp_path / "label_setting.json"),
+    )
+    assert not app.exception
+    assert any(s.value == "Greedy vs optimized" for s in app.subheader)
+    assert len(app.table) == 1
 
 
 def run_app(monkeypatch: pytest.MonkeyPatch, *args: str):

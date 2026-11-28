@@ -45,3 +45,7 @@ plots/**
 *.csv
 !tests/fixtures/**/*.csv
 .route_cache/
+
+# Extra experiment runs (for example the 200-station Experiment D run)
+results_*/
+plots_*/

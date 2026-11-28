@@ -157,6 +157,34 @@ def test_origin_charge_is_not_a_selected_stop():
     assert "Charge 10 &rarr; 60 kWh" in render_map(graph, result).get_root().render()
 
 
+def test_stop_badges_stay_consecutive_after_an_origin_charge():
+    graph = _graph()
+    graph["nodes"][0]["charge_rate_kw"] = 7.0
+    result = _result()
+    origin_charge = {
+        "type": "charge",
+        "station": "origin",
+        "soc_before_kwh": 10,
+        "soc_after_kwh": 60,
+        "duration_minutes": 30.0,
+    }
+    b_charge = {
+        "type": "charge",
+        "station": "B",
+        "soc_before_kwh": 50,
+        "soc_after_kwh": 60,
+        "duration_minutes": 8.0,
+    }
+    result["events"].insert(0, origin_charge)
+    result["events"].insert(4, b_charge)
+
+    model = build_map_model(graph, result)
+
+    assert [(s.order, s.node["id"]) for s in model.stops] == [(1, "A"), (2, "B")]
+    # render_map draws stop_badge(stop.order), so the badges read 1 and 2, not 2 and 3.
+    assert render_map(graph, result) is not None
+
+
 def test_infeasible_result_has_no_route_but_keeps_chargers():
     model = build_map_model(_graph(), _result("INFEASIBLE"))
 

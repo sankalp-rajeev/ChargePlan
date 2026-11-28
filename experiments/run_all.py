@@ -243,15 +243,17 @@ def run(
     sample_pair, _, sample_ok = _benchmark(sample, "J", run_exact=False)
     if not sample_ok:
         disagreements.append(sample.instance_id)
-    sample_exact = _exact(sample, "A")
+    # The S6 sample and tiny graphs are their own experiment, "S6", in correctness.csv,
+    # so that counting experiment == "A" gives exactly the Experiment A graphs.
+    sample_exact = _with_note(_exact(sample, S6_EXPERIMENT), "suite=S6; set=sample")
 
     correctness: list[dict[str, str]] = [sample_exact]
     astar_rows = [_with_note(row, "suite=S6; set=sample") for row in sample_pair]
     for instance in tiny:
-        pair, exact_row, ok = _benchmark(instance, "A", run_exact=True)
-        correctness.extend(pair)
+        pair, exact_row, ok = _benchmark(instance, S6_EXPERIMENT, run_exact=True)
+        correctness.extend(_with_note(row, "suite=S6; set=tiny") for row in pair)
         if exact_row is not None:
-            correctness.append(exact_row)
+            correctness.append(_with_note(exact_row, "suite=S6; set=tiny"))
         astar_rows.extend(_with_note(_retarget(row), "suite=S6; set=tiny") for row in pair)
         if not ok:
             disagreements.append(instance.instance_id)
@@ -454,6 +456,9 @@ def _unavailable(experiment: str, algorithm: str, note: str, seed: int) -> dict[
         status="UNAVAILABLE",
         note=note,
     )
+
+
+S6_EXPERIMENT = "S6"
 
 
 def _retarget(row: dict[str, str]) -> dict[str, str]:

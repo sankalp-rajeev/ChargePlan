@@ -114,10 +114,14 @@ def build_map_model(graph: dict, result: dict) -> MapModel:
     endpoints = tuple(n for n in graph["nodes"] if n["type"] in ("origin", "destination"))
     endpoint_ids = {n["id"] for n in endpoints}
 
+    # Number the stop badges 1, 2, ... over the drawn stops only. A charge at the
+    # origin is shown on the origin marker, so it must not use up a badge number.
+    en_route = [
+        (node_id, events) for node_id, events in charges.items() if node_id not in endpoint_ids
+    ]
     stops = tuple(
         ChargingStop(order=order, node=nodes[node_id], charges=tuple(events))
-        for order, (node_id, events) in enumerate(charges.items(), start=1)
-        if node_id not in endpoint_ids
+        for order, (node_id, events) in enumerate(en_route, start=1)
     )
     stop_ids = {stop.node["id"] for stop in stops}
 
