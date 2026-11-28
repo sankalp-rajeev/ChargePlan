@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
   { name = "Sankalp Rajeev" },
-  { name = "Shannon" },
+  { name = "Shannon Mendonca" },
 ]
 dependencies = [
   "jsonschema==4.26.0",
@@ -24,6 +24,7 @@ viz = [
 ]
 roads = [
   "osmnx",
+  "scikit-learn",  # osmnx.nearest_nodes on an unprojected graph needs it
 ]
 dev = [
   "pytest==9.2.0",

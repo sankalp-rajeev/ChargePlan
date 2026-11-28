@@ -136,8 +136,8 @@ def experiment_i(
     if not root.is_dir():
         return unavailable_comparison(
             f"No scenario directory at {root.name}/ (H5 output, gitignored). "
-            "Generate it with the H5 scenario builder, or use the S9 runner "
-            "(python -m experiments.real_data) when it is available. Experiment I was not run."
+            "Generate it with the H5 scenario builder (python -m data_pipeline). "
+            "Experiment I was not run."
         )
     folders = sorted(
         folder

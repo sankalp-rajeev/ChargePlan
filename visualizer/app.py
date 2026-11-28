@@ -1,7 +1,9 @@
 """Visualizer entry point.
 
 Streamlit app that displays a precomputed ``algorithm_result.json`` on a map.
-It reads result files and never recomputes a route. ``make demo`` calls this
+It reads result files and does not recompute the route it shows. The one exception
+is the optional "Animate the search on the map" toggle, which re-runs label-setting
+or A* with a trace to replay the search. ``make demo`` calls this
 module::
 
     python -m visualizer.app

@@ -125,7 +125,7 @@ Agreement is only meaningful if a wrong optimizer would disagree. Re-running lab
 
 ### Exact bounds and runtime
 
-Exact search stays inside the documented bound: at most 8 nodes, 5 chargers, and 8 capacity steps. This suite reaches all three limits (8, 5, 8), and 0 graphs are `SKIPPED`. Each solver runs once per graph (`timing=single run`). On the development machine the 200 graphs took 21 ms (label-setting), 21 ms (A*), and 44 ms (exact) in total, with a median of about 0.09 ms per solve and a worst exact solve of 11 ms. Runtime depends on the machine and is not asserted by a test, so the suite could be made larger; 200 is the Section 21 recommendation of 100 doubled.
+Exact search stays inside the documented bound: at most 8 nodes, 5 chargers, and 8 capacity steps. This suite reaches all three limits (8, 5, 8), and 0 graphs are `SKIPPED`. Each solver runs once per graph (`timing=single run`). On the development machine the 200 graphs took 14 ms (label-setting), 17 ms (A*), and 25 ms (exact) in total, with a median of about 0.07–0.08 ms per solve and a worst exact solve of 3.9 ms. Runtime depends on the machine and is not asserted by a test, so the suite could be made larger; 200 is the Section 21 recommendation of 100 doubled.
 
 ### Limitations
 
@@ -184,32 +184,32 @@ Adding stations also adds roads. With range-based roads, more stations means a n
 
 ### Measurements
 
-Default run: counts 10, 25, 50, 100; 10 replicates each; 3 timing repeats; seed 505; 80 rows. All 40 instances are feasible, all 40 pairs agree on the full objective, and A* expands fewer states than label-setting on all 40 (an observation on this family, not an assertion; Experiment J measures when it does not hold). States and peak states are deterministic. Runtime is a median of 3 solves on one machine and varies by about 10% between runs.
+Default run: counts 10, 25, 50, 100; 10 replicates each; 3 timing repeats; seed 505; 80 rows. All 40 instances are feasible, all 40 pairs agree on the full objective, and A* expands fewer states than label-setting on all 40 (an observation on this family, not an assertion; Experiment J measures when it does not hold). States and peak states are deterministic. Runtime is a median of 3 solves on one machine and varies by about 10% between runs. All runtimes in this README are from the current code, which precomputes each edge's energy and drive time once per solve (`b094b15`); see Speed below.
 
 Label-setting, median (interquartile range) over 10 pools:
 
 | Chargers | Nodes | Edges | States expanded | State ceiling `2MS` | States / ceiling | Peak states stored | Runtime ms | A* states | A*/LS states |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10 | 12 | 69 | 643 (621–686) | 984 | 0.65 | 684 | 11.1 (10.6–11.7) | 532 | 0.85 |
-| 25 | 27 | 428.5 | 1,741 (1,729–1,807) | 2,214 | 0.79 | 1,804 | 76.7 (74.1–79.2) | 1,464.5 | 0.86 |
-| 50 | 52 | 1,707 | 3,542.5 (3,489–3,606) | 4,264 | 0.83 | 3,632.5 | 299 (294–304) | 2,805 | 0.81 |
-| 100 | 102 | 6,852.5 | 7,183.5 (7,116–7,220) | 8,364 | 0.86 | 7,322.5 | 1,213 (1,208–1,220) | 5,659.5 | 0.79 |
+| 10 | 12 | 69 | 643 (621–686) | 984 | 0.65 | 684 | 1.88 (1.72–1.92) | 532 | 0.85 |
+| 25 | 27 | 428.5 | 1,741 (1,729–1,807) | 2,214 | 0.79 | 1,804 | 11.4 (10.5–11.7) | 1,464.5 | 0.86 |
+| 50 | 52 | 1,707 | 3,542.5 (3,489–3,606) | 4,264 | 0.83 | 3,632.5 | 41.1 (39.6–43.1) | 2,805 | 0.81 |
+| 100 | 102 | 6,852.5 | 7,183.5 (7,116–7,220) | 8,364 | 0.86 | 7,322.5 | 162 (159–163) | 5,659.5 | 0.79 |
 
-Also per count: every count has 10 feasible and 0 infeasible instances. The plan uses 2 to 4 stops (median 3, 3, 2.5, 3). The median trip time falls as chargers are added: 284, 259, 249, and 242 minutes. A* median runtime was 10.0, 68.1, 254, and 1,024 ms. `charger_scaling_summary.json` holds all of these with quartiles and the numbers for A*.
+Also per count: every count has 10 feasible and 0 infeasible instances. The plan uses 2 to 4 stops (median 3, 3, 2.5, 3). The median trip time falls as chargers are added: 284, 259, 249, and 242 minutes. A* median runtime was 1.85, 10.7, 41.4, and 157 ms. `charger_scaling_summary.json` holds all of these with quartiles and the numbers for A*.
 
 Local log-log slopes between consecutive counts (a description of two medians, not an asymptotic fit):
 
 | From → to | Edges | States expanded | Peak states | Runtime |
 | --- | --- | --- | --- | --- |
-| 10 → 25 | 1.99 | 1.09 | 1.06 | 2.11 |
-| 25 → 50 | 1.99 | 1.02 | 1.01 | 1.96 |
-| 50 → 100 | 2.01 | 1.02 | 1.01 | 2.02 |
+| 10 → 25 | 1.99 | 1.09 | 1.06 | 1.97 |
+| 25 → 50 | 1.99 | 1.02 | 1.01 | 1.85 |
+| 50 → 100 | 2.01 | 1.02 | 1.01 | 1.98 |
 
 ### Comparison with the Section 14 bounds
 
 - **States.** The expanded states stay below the `2·M·S` ceiling at every count (65% to 86% of it) and grow roughly linearly in the node count (slope about 1.0 to 1.1). That agrees with the linear-in-`M` bound. The fraction of the ceiling rises slowly with the count (0.65, 0.79, 0.83, 0.86). I did not isolate why, so I do not offer an explanation.
 - **Peak states stored.** `peak_states_stored` is the size of the best-label table, so it tracks the expanded states closely (2–6% more). It does not include the stale entries in the heap that the `O(S·|E| + M·S)` memory bound refers to, so it cannot confirm that bound.
-- **Runtime.** Runtime tracks the edge count and grows with slope about 2 in the node count. This family has a dense graph: the mean out-degree is about 5.8, 16, 33, and 67 at the four counts, roughly two thirds of the node count. The runtime therefore matches the dense `O(M²·S·log(MS))` regime, and the sparse `O((Δ+1)·M·S·log(MS))` regime is not tested, because `Δ` grows with `M` here. Runtime per `(edge + node)·SOC-step` rises slightly, 3.5, 4.2, 4.2, and 4.4 µs. That is the direction a `log` factor and cache effects would give, but the sizes are too few to show it. I did not fit it.
+- **Runtime.** Runtime tracks the edge count and grows with slope about 2 in the node count. This family has a dense graph: the mean out-degree is about 5.8, 16, 33, and 67 at the four counts, roughly two thirds of the node count. The runtime therefore matches the dense `O(M²·S·log(MS))` regime, and the sparse `O((Δ+1)·M·S·log(MS))` regime is not tested, because `Δ` grows with `M` here. Runtime per `(edge + node)·SOC-step` is roughly flat at 0.59, 0.62, 0.58, and 0.58 µs. The `log` factor in the bound is too small to see at four sizes, and I did not fit it.
 - **Spread.** The interquartile ranges are narrow (a few percent of the median for states). The pools are independent draws from one distribution and the reachable state space is large, so the replicates agree. Ten pools show that a result is not one lucky layout. They are not a test of unusual layouts such as a sparse region with a large gap, which this generator rarely creates.
 - **A\*.** A* expands 15–21% fewer states on these instances. This is a measured fact about this family, not a claim about other graphs.
 
@@ -217,7 +217,7 @@ Four sizes cannot support an asymptotic claim, and I make none. The slopes are c
 
 ### 200 stations
 
-Section 22 lists 200 stations. It is supported, and it is not in the default run because 200 stations cost about three times as much as the other four counts together. With `--charger-counts 10,25,50,100,200` (10 pools, 3 repeats, `--correctness 0`) the run took about 7.4 minutes in total on the development machine. At 200 stations the median is 14,640 states expanded (ceiling 16,564, 88%), 27,486 edges, and a runtime of about 5.7 s per solve (IQR 5.1–6.9 s). A* expands a median 0.81 of those states. The slopes from 100 to 200 are 2.0 (edges), 1.03 (states), and 2.1 (runtime), the same as below 100. Counts above 200 are rejected, because 200 is the pool size.
+Section 22 lists 200 stations. It is supported, and it is not in the default run because 200 stations cost several times as much as the other four counts together. With `--charger-counts 10,25,50,100,200` (10 pools, 3 repeats, `--correctness 0`) the run took about 1.9 minutes in total on the development machine. At 200 stations the median is 14,640 states expanded (ceiling 16,564, 88%), 27,486 edges, and a runtime of about 0.71 s per solve (IQR 0.68–0.73 s). A* expands a median 0.81 of those states. The slopes from 100 to 200 are 2.0 (edges), 1.03 (states), and 2.0 (runtime), the same as below 100. Counts above 200 are rejected, because 200 is the pool size.
 
 ### Limitations
 
@@ -274,13 +274,13 @@ Rows. J's rows have `suite=J` in the note, with the factors, `edges`, `capacity_
 
 ### Measurements
 
-Default run: seed 505, 6 replicates per cell, 3 timing repeats. The whole `run_all` command took about 200 s on the development machine, about half in J.
+Default run: seed 505, 6 replicates per cell, 3 timing repeats. The whole `run_all` command took about 1 minute on the development machine.
 
 - 216 instances, all feasible, so there are no infeasible J instances to report. The code handles them and unit tests cover that path, but this suite does not produce one.
 - 0 objective mismatches. All 216 pairs agree on status, time, stops, and distance.
 - State reduction: median 17.2% (interquartile range 13.1–23.3%, minimum 1.3%, maximum 43.2%), pooled 18.3%. 0 instances had a negative reduction or no reduction, so on these 216 instances A* never expanded more states than label-setting. That is a measurement on this suite, and no test asserts it.
 - Peak states stored: median reduction 10.2% (IQR 7.0–14.5%, minimum 0%, maximum 31.3%), pooled 12.0%. On 6 of 216 instances (2.8%) A* stored no fewer states.
-- Runtime: the median A*/LS ratio is 0.86 (IQR 0.78–0.97, range 0.52–3.09), and the pooled ratio is 0.85. A* was slower on 38 of 216 instances (17.6%). A* does extra work per state (computing `h`), so a small state saving can be a runtime loss. Runtime is also noisy. An earlier run of the same states with the previous vehicle settings had A* slower on 15 instances and a worst ratio of 1.25, and the 3.09 here is a single instance, so I read the slower-instance counts and the extremes as timing noise on top of the real per-state cost, not as a stable result. Runtime depends on the machine and no test asserts it.
+- Runtime: A* is not faster in wall-clock time on this suite. The median A*/LS ratio is 1.04 (IQR 0.94–1.17, range 0.51–1.62), and the pooled ratio is 1.00. A* was slower on 126 of 216 instances (58.3%). A* does extra work per state (adding `h` to every queue key), and since the solvers precompute per-edge energy and drive time (`b094b15`) that overhead is a larger share of a cheaper expansion: before that change the same states gave a median ratio of 0.86 and A* slower on 17.6% of instances. Runtime is also noisy, so I read the slower-instance counts and the extremes as timing noise on top of the real per-state cost, not as a stable result. Runtime depends on the machine and no test asserts it.
 
 State reduction by factor, median over feasible instances (pooled in the JSON):
 
@@ -297,7 +297,7 @@ State reduction by factor, median over feasible instances (pooled in the JSON):
 |  | 25 | 15.9 |
 |  | 50 | 18.1 |
 
-By geometry and speed, median reduction (range): straight/homogeneous 27.2% (21.3–36.4), straight/heterogeneous 19.4% (14.4–43.2), curved/homogeneous 15.2% (11.7–24.7), detour/homogeneous 19.3% (11.7–28.0), curved/heterogeneous 11.1% (3.3–18.5), and detour/heterogeneous 9.8% (1.3–20.9). The share of instances where A* ran slower than label-setting was 33% for detour/heterogeneous, 22% for curved/heterogeneous, 19% for curved/homogeneous, 17% for detour/homogeneous, 11% for straight/heterogeneous, and 3% for straight/homogeneous.
+By geometry and speed, median reduction (range): straight/homogeneous 27.2% (21.3–36.4), straight/heterogeneous 19.4% (14.4–43.2), curved/homogeneous 15.2% (11.7–24.7), detour/homogeneous 19.3% (11.7–28.0), curved/heterogeneous 11.1% (3.3–18.5), and detour/heterogeneous 9.8% (1.3–20.9). The share of instances where A* ran slower than label-setting was 72% for curved/heterogeneous, 69% for detour/homogeneous, 67% for detour/heterogeneous, 61% for curved/homogeneous, 50% for straight/heterogeneous, and 31% for straight/homogeneous.
 
 Where A* helps most and least. The biggest savings are on straight corridors with one road speed, where the heuristic is nearly exact. The smallest are on winding or detoured roads with mixed speeds, where `h` is loose. That agrees with the recorded quantities: the median `h_origin_minutes / total_time` is 0.92 for straight/homogeneous and 0.61 for detour/heterogeneous, and the median route ratio is 1.03 against 1.38. Across all 216 instances the state reduction has a Spearman correlation of +0.69 with the heuristic ratio and −0.63 with the route ratio. This is an association in this suite. I did not isolate a cause. Size and SOC step matter little compared with geometry and speed: the size medians span 15.9–18.1% and are not monotonic, so I draw no size trend. The 1 kWh step is slightly higher than the 4 kWh step (17.4% against 16.7%), a difference smaller than the spread within a cell. Because the road graph is identical at both steps, this difference comes from the discretization alone.
 
@@ -308,7 +308,7 @@ Plots. `states_astar_vs_labelsetting.png` is one point per instance, colored by 
 ### Limitations
 
 - This is a designed synthetic family, with one trip, one battery, and one rate mix. Percentages describe this suite and are not a claim about other graphs.
-- The roads are range-based and synthetic, with random length factors and speeds. Real roads, charger siting, and speed limits can behave differently. The comparison on the real OpenStreetMap-based graph is not done here. It will be done in the later S9 integration, and J reports no real-world result.
+- The roads are range-based and synthetic, with random length factors and speeds. Real roads, charger siting, and speed limits can behave differently. J reports no real-world result. The S9 runner (below) records A* against label-setting states on the five H5 scenarios, whose roads are haversine estimates, not OpenStreetMap routes.
 - Every instance is feasible and needs charging. Infeasible queries, which stop quickly, are not measured.
 - Three sizes and two SOC steps are too few to support a scaling claim.
 - Runtime comes from one machine and varies between runs. Expanded states, peak states, and the objectives are the reproducible measurements.
@@ -344,9 +344,33 @@ Section 22 asks for sparse, medium, and dense layouts and measures the feasibili
 ### Experiment H
 
 Section 22 compares identical charger speeds with a mixed slow/fast network. H keeps one layout and one set of roads per pool and changes only the rates: all 50, all 100, half 50 and half 150 (mean 100), and all 150 kW, 10 pools, 25 stations, a 60 kWh battery at 60%. `uniform_100` is the mean-matched reference for the mixed network. `fast_stop_share` in the summary is the share of charge stops at a station of 150 kW or more.
+
+### Experiment I
+
+Experiment I runs the optimizer and the baseline on every folder of the H5 scenarios under `data/processed/` (`canonical_graph.json` and `trip_config.json`, plus the optional `scenario_meta.json` for the note). A row pair has `route=`, `stops_at=`, and `soc_profile_kwh=`. `data/processed/` is gitignored. When the directory is missing or holds no scenario, `real_routes.csv` is a single `UNAVAILABLE` row. A folder that does not load becomes an `UNAVAILABLE` row that names the error, and the other folders still run. The S9 runner `python -m experiments.real_data` (below) reads the same scenarios and writes `results/real/` with all four algorithms and an independent plan check. It is a separate output, and `results/real_routes.csv` here is the Section 23 file. Neither replaces the other.
+
+### Measurements
+
+Default run, seed 505, 3 repeats. `--no-sweeps` skips B, F, G, and H. Experiment I always runs when its directory exists. All numbers are from `results/greedy_summary.json`.
+
+- **B.** 270 instances: 267 are feasible for both algorithms, 3 for neither (sparse, 40 kWh, 40% start). The baseline never failed where the optimizer found a route, and the optimizer was never slower. The optimizer was strictly faster on 265 of the 267 shared-feasible instances. Median improvement 13.4% (IQR 9.4-19.4%, max 36.4%), pooled 14.5%. Median trip time 274.1 minutes against 328.2. By factor, the median improvement is 11.8% (sparse), 12.6% (medium), 18.6% (dense); 12.5% (50 kW), 17.8% (mixed), 13.2% (150 kW); 12.7% (40% SOC), 14.7% (80%); 11.6% (40 kWh), 12.9% (60), 17.4% (80). The largest gaps are on dense layouts, mixed speeds, and the 80 kWh battery. I did not isolate why.
+- **F.** Median optimizer trip time 271.1, 265.1, 260.3, 255.5, and 250.5 minutes at 20% to 100%, and median charging time 30.4, 25.6, 20.8, 15.6, and 10.8 minutes. All 25 instances are feasible. The optimizer uses 1 to 4 stops (2 is the most common at 20% to 60%, 1 at 80% and 100%). A pool uses 1 to 3 different routes across the five levels (2, 3, 2, 1, 2), so the route does change with the starting charge. The median improvement over the baseline is 15% at 20% and 100%, and 21-25% in between.
+- **G.** The optimizer's feasible share is 5%, 30%, 55%, 65%, 90%, then 100% at 8 stations and above (for 2, 3, 4, 5, 6, 8+ stations). By tier: sparse 30%, medium 88.8%, dense 100%. The baseline's share is identical at every count: on these range-based corridors it found a route exactly when the optimizer did. Median optimizer states expanded grow from 1 (2 stations, where 19 of 20 are infeasible) to 3,319 (50 stations), and the median trip time of feasible instances falls from 329.1 to 265.9 minutes.
+- **H.** Median optimizer trip time 296.6 (all 50 kW), 266.9 (all 100), 260.3 (mixed), and 256.9 minutes (all 150). The mixed network is faster than the uniform one of the same mean rate in the optimizer's plans (median 6.7 minutes faster per pool), because its median `fast_stop_share` is 1.0 (every stop at a 150 kW station). The baseline's median share is 0.5, the share of fast stations. Its mixed-minus-uniform gap has a median of 6.0 minutes faster but an interquartile range from -10.5 to +29.5 minutes, so it gets no reliable benefit from the mix. The median improvement of the optimizer over the baseline is 18.1% (50 kW), 19.4% (100), 23.3% (mixed), 19.8% (150).
+- **I.** All 5 scenarios on this machine (snapshot 2026-11-09, haversine roads) are feasible for both. The optimizer matches the baseline on the no-charge and one-stop scenarios (48.8 and 126.7 minutes), is 1.2% faster on `multi_stop` (347.5 against 351.7 minutes, 2 stops against 1), 7.0% faster on `sparse` (711.6 against 765.1), and 61.1% faster on `mixed_speeds` (369.6 against 950.4 minutes), where the baseline picks 6.5 and 7.2 kW chargers. The plans on `multi_stop` and `sparse` have more stops than the baseline's, because time is the first term of the label.
+
+### Limitations
+
+- A designed synthetic family, with one trip. The percentages describe it and are not a claim about other corridors or vehicles. Experiment I is the only real-data comparison, with 5 scenarios.
+- On range-based roads, every station can reach every farther station within range, so the baseline never gets stuck. The baseline's feasibility gap in PRD Section 12.2 (it "can fail to find a route that exists") needs sparser, directed connectivity, as in the T16 failure graph. It did not occur in G or I. G therefore shows no feasibility gap between the algorithms.
+- G's counts are small at the sparse end, and 20 pools give a feasibility share with steps of 5%.
+- Improvement depends on the baseline's rate-blind tie-break and on the 150 kW threshold for a fast stop.
+- The baseline is deliberately simple. A stronger greedy rule (the stretch item in Section 12.2) would shrink these gaps.
+- Runtime is not reported as a finding. The baseline does a few decisions and the optimizer searches thousands of states, so the runtime gap is large by construction.
+
 ## S9 real-data runner
 
-`experiments/real_data.py` runs every algorithm on the real-data scenarios that H5 (`python -m data_pipeline`) writes, checks the answers against each other and against an independent plan checker, and writes the result files the visualizer reads. It is separate from `run_all`, which still writes its single `UNAVAILABLE` placeholder for `real_routes.csv` in `results/`.
+`experiments/real_data.py` runs every algorithm on the real-data scenarios that H5 (`python -m data_pipeline`) writes, checks the answers against each other and against an independent plan checker, and writes the result files the visualizer reads. It is separate from `run_all`, whose Experiment I writes its own `results/real_routes.csv` (optimizer against the baseline only) from the same scenarios.
 
 ```text
 python -m experiments.real_data --scenarios data/processed --out results/real
@@ -466,37 +490,9 @@ With real roads the optimizer's route and charging station change: label-setting
 
 `tests/test_osm_validation.py` runs the whole comparison offline on a synthetic street grid, so the tests do not need Overpass.
 
-### Speed
+## Solver speed
 
-The solvers compute each edge's discretized energy and integer drive time once, before the search, instead of on every relaxation. Labels, status, `states_expanded`, and `peak_states_stored` are unchanged; `tests/test_precompute_equivalence.py` compares them with outputs recorded from the earlier code on the sample and 50 seeded graphs. On the 50-charger Experiment D instance (1,700 edges) a label-setting solve fell from about 0.28 s to 0.04 s.
-
-## What does not run
-
-### Experiment I
-
-Experiment I runs the optimizer and the baseline on every folder of the H5 scenarios under `data/processed/` (`canonical_graph.json` and `trip_config.json`, plus the optional `scenario_meta.json` for the note). A row pair has `route=`, `stops_at=`, and `soc_profile_kwh=`. `data/processed/` is gitignored. When the directory is missing or holds no scenario, `real_routes.csv` is a single `UNAVAILABLE` row. A folder that does not load becomes an `UNAVAILABLE` row that names the error, and the other folders still run. The S9 runner `python -m experiments.real_data` (on `origin/main`, not on this branch) writes `results/real/` with all four algorithms and an independent plan check. It is a separate output, and `real_routes.csv` here is the Section 23 file. Run both when the branches meet. Neither replaces the other.
-- `greedy_comparison.csv` — FRC baseline, H4. No `greedy_vs_optimizer.png`.
-- `initial_soc.csv`, `charger_density.csv`, `charger_speed.csv` — Experiments F, G, and H (H9). No `feasibility_vs_charger_density.png`.
-- `real_routes.csv` in `results/` — `run_all` still writes the placeholder. Real rows come from `python -m experiments.real_data` (see S9 above) into `results/real/real_routes.csv`.
-
-### Measurements
-
-Default run, seed 505, 3 repeats. `--no-sweeps` skips B, F, G, and H. Experiment I always runs when its directory exists. All numbers are from `results/greedy_summary.json`.
-
-- **B.** 270 instances: 267 are feasible for both algorithms, 3 for neither (sparse, 40 kWh, 40% start). The baseline never failed where the optimizer found a route, and the optimizer was never slower. The optimizer was strictly faster on 265 of the 267 shared-feasible instances. Median improvement 13.4% (IQR 9.4-19.4%, max 36.4%), pooled 14.5%. Median trip time 274.1 minutes against 328.2. By factor, the median improvement is 11.8% (sparse), 12.6% (medium), 18.6% (dense); 12.5% (50 kW), 17.8% (mixed), 13.2% (150 kW); 12.7% (40% SOC), 14.7% (80%); 11.6% (40 kWh), 12.9% (60), 17.4% (80). The largest gaps are on dense layouts, mixed speeds, and the 80 kWh battery. I did not isolate why.
-- **F.** Median optimizer trip time 271.1, 265.1, 260.3, 255.5, and 250.5 minutes at 20% to 100%, and median charging time 30.4, 25.6, 20.8, 15.6, and 10.8 minutes. All 25 instances are feasible. The optimizer uses 1 to 4 stops (2 is the most common at 20% to 60%, 1 at 80% and 100%). A pool uses 1 to 3 different routes across the five levels (2, 3, 2, 1, 2), so the route does change with the starting charge. The median improvement over the baseline is 15% at 20% and 100%, and 21-25% in between.
-- **G.** The optimizer's feasible share is 5%, 30%, 55%, 65%, 90%, then 100% at 8 stations and above (for 2, 3, 4, 5, 6, 8+ stations). By tier: sparse 30%, medium 88.8%, dense 100%. The baseline's share is identical at every count: on these range-based corridors it found a route exactly when the optimizer did. Median optimizer states expanded grow from 1 (2 stations, where 19 of 20 are infeasible) to 3,319 (50 stations), and the median trip time of feasible instances falls from 329.1 to 265.9 minutes.
-- **H.** Median optimizer trip time 296.6 (all 50 kW), 266.9 (all 100), 260.3 (mixed), and 256.9 minutes (all 150). The mixed network is faster than the uniform one of the same mean rate in the optimizer's plans (median 6.7 minutes faster per pool), because its median `fast_stop_share` is 1.0 (every stop at a 150 kW station). The baseline's median share is 0.5, the share of fast stations. Its mixed-minus-uniform gap has a median of 6.0 minutes faster but an interquartile range from -10.5 to +29.5 minutes, so it gets no reliable benefit from the mix. The median improvement of the optimizer over the baseline is 18.1% (50 kW), 19.4% (100), 23.3% (mixed), 19.8% (150).
-- **I.** All 5 scenarios on this machine (snapshot 2026-11-09, haversine roads) are feasible for both. The optimizer matches the baseline on the no-charge and one-stop scenarios (48.8 and 126.7 minutes), is 1.2% faster on `multi_stop` (347.5 against 351.7 minutes, 2 stops against 1), 7.0% faster on `sparse` (711.6 against 765.1), and 61.1% faster on `mixed_speeds` (369.6 against 950.4 minutes), where the baseline picks 6.5 and 7.2 kW chargers. The plans on `multi_stop` and `sparse` have more stops than the baseline's, because time is the first term of the label.
-
-### Limitations
-
-- A designed synthetic family, with one trip. The percentages describe it and are not a claim about other corridors or vehicles. Experiment I is the only real-data comparison, with 5 scenarios.
-- On range-based roads, every station can reach every farther station within range, so the baseline never gets stuck. The baseline's feasibility gap in PRD Section 12.2 (it "can fail to find a route that exists") needs sparser, directed connectivity, as in the T16 failure graph. It did not occur in G or I. G therefore shows no feasibility gap between the algorithms.
-- G's counts are small at the sparse end, and 20 pools give a feasibility share with steps of 5%.
-- Improvement depends on the baseline's rate-blind tie-break and on the 150 kW threshold for a fast stop.
-- The baseline is deliberately simple. A stronger greedy rule (the stretch item in Section 12.2) would shrink these gaps.
-- Runtime is not reported as a finding. The baseline does a few decisions and the optimizer searches thousands of states, so the runtime gap is large by construction.
+The solvers compute each edge's discretized energy and integer drive time once, before the search, instead of on every relaxation. Labels, status, `states_expanded`, and `peak_states_stored` are unchanged; `tests/test_precompute_equivalence.py` compares them with outputs recorded from the earlier code on the sample and 50 seeded graphs. On the 50-charger Experiment D instances (about 1,700 edges) the median label-setting solve fell from about 0.30 s to 0.04 s, and on the 100-charger instances from about 1.2 s to 0.16 s. The whole `run_all` run fell from about 4.8 minutes to about 1 minute.
 
 ## What does not run
 
@@ -521,4 +517,4 @@ python -m experiments.run_all --out results --plots plots --seed 505 --tiny 20 -
 python -m experiments.greedy_comparison --out results --plots plots --scenarios data/processed
 ```
 
-The full default run took about 4.8 minutes on the development machine, of which about 2 were B, F, G, H, and I.
+The full default run took about 1 minute on the development machine. B, F, G, H, and I alone take about 25 seconds.

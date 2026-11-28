@@ -5,8 +5,11 @@ selected charging stops, and the optimized route with distinct markers. The map
 is drawn from a ``canonical_graph.json`` and an ``algorithm_result.json``; it
 never runs a search.
 
-The graph stores node coordinates but no road geometry, so each leg of the
-route is drawn as a straight line between consecutive route nodes.
+The graph stores node coordinates but no road geometry. By default each leg of
+the route is drawn as a straight line between consecutive route nodes. With
+``road_lines=True`` (the app's "Draw legs along roads" checkbox) each leg follows
+real roads fetched from OSRM and cached in ``.route_cache``, for display only; it
+falls back to a straight line when no route is available.
 
 Write a standalone HTML file with::
 
