@@ -287,3 +287,23 @@ def test_pyproject_declares_roads_extra() -> None:
         "optional-dependencies"
     ]
     assert any(req.startswith("osmnx") for req in extras["roads"])
+
+
+def test_cli_rejects_unknown_scenario_ids(tmp_path: Path, capsys) -> None:
+    from data_pipeline.scenarios import main
+
+    code = main(["--only", "no_charge_detroit_annarbor", "--out", str(tmp_path)])
+
+    assert code != 0
+    err = capsys.readouterr().err
+    assert "no_charge_detroit_annarbor" in err
+    for spec in scenario_specs():
+        assert spec.scenario_id in err
+    assert not any(tmp_path.iterdir())
+
+
+def test_build_all_scenarios_rejects_unknown_ids(tmp_path: Path) -> None:
+    from data_pipeline.scenarios import build_all_scenarios
+
+    with pytest.raises(ValueError, match="Valid ids"):
+        build_all_scenarios([], tmp_path / "cache", tmp_path / "out", scenario_ids=["nope"])

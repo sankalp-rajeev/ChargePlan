@@ -224,6 +224,9 @@ def build_payload(
         "total_time_minutes": result.get("total_time_minutes"),
         "stops": result.get("number_of_charging_stops"),
         "route": [index[n] for n in result.get("route_node_ids", [])],
+        # Nodes where the plan actually charges. The finale marks only these as stops;
+        # other route nodes are driven through.
+        "stop_nodes": charge_stop_indices(result, index),
         "route_points": route_points(
             graph, result.get("route_node_ids", []), legs_for(result.get("route_node_ids", []))
         )
@@ -252,6 +255,17 @@ def build_payload(
             ),
         }
     return payload
+
+
+def charge_stop_indices(result: dict, index: dict[str, int]) -> list[int]:
+    """Payload indices of the stations where ``result`` has a charge event, in route order."""
+    seen: list[int] = []
+    for event in result.get("events", []):
+        if event.get("type") == "charge" and event.get("station") in index:
+            position = index[event["station"]]
+            if position not in seen:
+                seen.append(position)
+    return seen
 
 
 def replay_html(payload: dict, *, layout: str = "split", basemap: str = "street") -> str:

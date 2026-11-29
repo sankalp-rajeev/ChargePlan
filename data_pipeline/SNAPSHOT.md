@@ -90,7 +90,9 @@ python -m data_pipeline \
 ```
 
 Each scenario directory contains `canonical_graph.json`, `trip_config.json`, and
-`scenario_meta.json`:
+`scenario_meta.json`. Unlike the 100 kWh default above, each H5 scenario keeps only
+edges within its own battery capacity (70 kWh, about 233 miles at 0.30 kWh/mi), so a
+scenario graph should not be reused with a larger battery:
 
 | Scenario id | Category |
 | --- | --- |

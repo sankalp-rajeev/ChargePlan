@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -19,11 +20,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MOCK_DIR = ROOT / "visualizer" / "mock_results"
 MOCK_OPTIMIZED = MOCK_DIR / "algorithm_result.json"
 MOCK_GREEDY = MOCK_DIR / "algorithm_result_greedy.json"
+# The S9 runner (`make real-results`) writes greedy.json and label_setting.json per
+# scenario under results/real. That folder is gitignored, so this set can be empty.
 SCENARIO_DIRS = sorted(
     folder
-    for folder in (ROOT / "results").glob("*/")
-    if (folder / "algorithm_result_greedy.json").is_file()
-    and (folder / "algorithm_result_label_setting.json").is_file()
+    for folder in (ROOT / "results" / "real").glob("*/")
+    if (folder / "greedy.json").is_file() and (folder / "label_setting.json").is_file()
 )
 
 
@@ -237,16 +239,18 @@ def test_mock_results_compare_and_validate() -> None:
     assert rows(comparison)["Total time"]["delta"] < 0
 
 
-@pytest.mark.parametrize("scenario", SCENARIO_DIRS, ids=lambda p: p.name)
+@pytest.mark.skipif(
+    not SCENARIO_DIRS, reason="no S9 results in results/real; run `make real-results`"
+)
+@pytest.mark.parametrize(
+    "scenario", SCENARIO_DIRS or [None], ids=lambda p: getattr(p, "name", "none")
+)
 def test_precomputed_scenario_results_compare(scenario: Path) -> None:
-    greedy = load_result(scenario / "algorithm_result_greedy.json")
-    optimized = load_result(scenario / "algorithm_result_label_setting.json")
+    greedy = load_result(scenario / "greedy.json")
+    optimized = load_result(scenario / "label_setting.json")
     comparison = render_comparison(greedy, optimized)
     assert len(comparison["rows"]) == 5
     assert comparison["severity"] in {"success", "info"}
-    assert find_greedy_result(str(scenario / "algorithm_result_label_setting.json"), "") == (
-        scenario / "algorithm_result_greedy.json"
-    )
 
 
 def test_find_greedy_result_prefers_explicit_path_and_tolerates_missing_sibling(
@@ -258,6 +262,35 @@ def test_find_greedy_result_prefers_explicit_path_and_tolerates_missing_sibling(
     sibling = tmp_path / "algorithm_result_greedy.json"
     sibling.write_text("{}", encoding="utf-8")
     assert find_greedy_result(str(result), "") == sibling
+
+
+def test_find_greedy_result_accepts_the_s9_runner_name(tmp_path: Path) -> None:
+    result = tmp_path / "label_setting.json"
+    assert find_greedy_result(str(result), "") is None
+    runner_name = tmp_path / "greedy.json"
+    runner_name.write_text("{}", encoding="utf-8")
+    assert find_greedy_result(str(result), "") == runner_name
+    # When both exist, algorithm_result_greedy.json is preferred.
+    legacy_name = tmp_path / "algorithm_result_greedy.json"
+    legacy_name.write_text("{}", encoding="utf-8")
+    assert find_greedy_result(str(result), "") == legacy_name
+
+
+def test_file_mode_finds_greedy_json_next_to_a_runner_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    shutil.copy(MOCK_OPTIMIZED, tmp_path / "label_setting.json")
+    shutil.copy(MOCK_GREEDY, tmp_path / "greedy.json")
+    app = run_app(
+        monkeypatch,
+        "--graph",
+        str(ROOT / "data" / "synthetic" / "canonical_graph.json"),
+        "--result",
+        str(tmp_path / "label_setting.json"),
+    )
+    assert not app.exception
+    assert any(s.value == "Greedy vs optimized" for s in app.subheader)
+    assert len(app.table) == 1
 
 
 def run_app(monkeypatch: pytest.MonkeyPatch, *args: str):

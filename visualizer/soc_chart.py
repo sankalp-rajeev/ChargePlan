@@ -250,16 +250,25 @@ def build_trip_summary(result: dict, trip: dict | None = None) -> list[tuple[str
     Totals come straight from the result fields. Arrival SOC is the SOC after the
     last event when that event ends at the destination (the last route node), and
     ``n/a`` when the result has no events or its events stop short of the destination.
+    An ``INFEASIBLE`` result has no trip, so its time, distance, and stop fields are
+    ``n/a`` (as in the comparison panel) rather than the zeros stored in the file.
     """
     capacity = scope(trip)
     metrics = result["metrics"]
     arrival = arrival_soc(result)
+    if result["status"] != "FEASIBLE":
+        labels = ("Total time", "Driving time", "Charging time", "Distance", "Charging stops")
+        trip_rows = [(label, UNAVAILABLE) for label in labels]
+    else:
+        trip_rows = [
+            ("Total time", duration(result["total_time_minutes"])),
+            ("Driving time", duration(result["driving_time_minutes"])),
+            ("Charging time", duration(result["charging_time_minutes"])),
+            ("Distance", f"{result['total_distance_miles']:.1f} mi"),
+            ("Charging stops", str(result["number_of_charging_stops"])),
+        ]
     return [
-        ("Total time", duration(result["total_time_minutes"])),
-        ("Driving time", duration(result["driving_time_minutes"])),
-        ("Charging time", duration(result["charging_time_minutes"])),
-        ("Distance", f"{result['total_distance_miles']:.1f} mi"),
-        ("Charging stops", str(result["number_of_charging_stops"])),
+        *trip_rows,
         ("Arrival SOC", UNAVAILABLE if arrival is None else soc(arrival, capacity)),
         ("Algorithm runtime", f"{metrics['runtime_ms']:.1f} ms"),
         ("States expanded", f"{metrics['states_expanded']:,}"),

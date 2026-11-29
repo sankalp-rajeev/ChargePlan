@@ -533,7 +533,6 @@ def test_a_label_disagreement_fails_and_keeps_the_case(
     assert case["factors"]["geometry"] == "straight"
     assert case["graph"] == instances[0].graph
     assert case["config"] == instances[0].config
-    assert case["label_setting"] != case["astar"] or case["label_setting"] == case["astar"]
     key = next(iter(forged))
     assert case["astar"][key] == forged[key]
     assert case["label_setting"][key] != forged[key]

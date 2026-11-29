@@ -1,6 +1,6 @@
 # Complexity Analysis
 
-ChargePlan searches a battery-expanded graph. This note derives the state-space size and the time and space bounds from the implementations in `optimizer/battery_state_optimizer.py` and `optimizer/exact_solver.py`, then checks those bounds against Section 14 of the PRD. The farthest-reachable-charger procedure in Section 12 is included as a specified bound. `optimizer/greedy_baseline.py` still raises `NotImplementedError`, so that bound is not measured in code.
+ChargePlan searches a battery-expanded graph. This note derives the state-space size and the time and space bounds from the implementations in `optimizer/battery_state_optimizer.py` and `optimizer/exact_solver.py`, then checks those bounds against Section 14 of the PRD. The farthest-reachable-charger (FRC) baseline in Section 12 is implemented in `optimizer/greedy_baseline.py`, and its bound is derived from that code in the last table.
 
 Notation:
 
@@ -178,7 +178,7 @@ Flooring also weakens \(h\). The floored value is still admissible and consisten
 | A* has the same worst-case bound | Same loop, same settle-once rule. Only the heap key changes. |
 | Runtime is pseudo-polynomial in \(B/\Delta E\) | \(S = \lfloor B/\Delta E \rfloor + 1\), and time and memory are linear in \(S\). |
 | Halving \(\Delta E\) roughly doubles the runtime | It roughly doubles \(S\), and the bounds are linear in \(S\). |
-| FRC is \(O(M^2)\) | The Section 12 rule makes at most \(M\) moves, because each move is strictly closer to the destination, and each move scans at most \(M\) neighbors. The function that would run it still raises `NotImplementedError`. |
+| FRC is \(O(M^2)\) | `greedy_baseline.solve` moves only to the destination or to a charger strictly closer to it (by straight-line distance) than the current node, so it never revisits a node and makes at most \(M\) moves. Each move scans the current node's outgoing edges a constant number of times, so every edge is scanned at most once over the whole run. Charging adds one \(\Delta E\) step per loop iteration. With \(Q\) the number of charge steps taken (\(Q \le MS\)), the time is \(O(M + |E| + Q)\), which is \(O(M^2)\) on a dense graph for a fixed \(S\). The claim holds. |
 | Exact search is exponential in chargers and charge choices | Depth-first search branches by up to \(S\) charge amounts and then by out-degree. Dominance caps stored records at \(O(MS)\) and does not cap the tree. |
 
 The one claim to sharpen in the report is space. Section 14's \(O(MS)\) figure is the label table. The implemented priority queue keeps stale labels, so peak memory on a dense graph is \(O(M^2 S)\).

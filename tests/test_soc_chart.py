@@ -262,6 +262,8 @@ def test_summary_for_an_infeasible_result_still_reports_metrics():
 
     assert values["Arrival SOC"] == "n/a"
     assert values["States expanded"] == "12,345"
+    for label in ("Total time", "Driving time", "Charging time", "Distance", "Charging stops"):
+        assert values[label] == "n/a", label
 
 
 @pytest.mark.parametrize("path", [MOCK_RESULT, SYNTHETIC / "algorithm_result.json"])

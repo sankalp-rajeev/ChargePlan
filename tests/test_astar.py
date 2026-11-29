@@ -3,8 +3,8 @@
 The heuristic is the floored straight-line time at the fastest edge speed.
 On every instance below, A* returns the same feasibility and the same
 ``(time, stops, distance)`` label as plain label-setting, and it expands no
-more states. No processed real-data graph is in this repo yet (S9), so that
-comparison runs only when ``data/processed`` contains a canonical graph.
+more states. The real-data graphs are gitignored, so that comparison runs only
+when ``data/processed`` holds the H5 scenarios (``python -m data_pipeline``).
 T16, the greedy failure case, lives in ``test_synthetic.py``.
 """
 
@@ -155,10 +155,10 @@ def test_t15_one_hundred_seeded_graphs_agree() -> None:
 
 
 def test_t15_real_data_graph_when_present() -> None:
-    """S9 has not exported a real corridor yet. The check runs once that file exists."""
+    """Runs on every H5 scenario graph in data/processed. The folder is gitignored."""
     graphs = sorted(PROCESSED.glob("**/canonical_graph.json")) if PROCESSED.exists() else []
     if not graphs:
-        pytest.skip("no real-data canonical graph in data/processed yet (S9)")
+        pytest.skip("no H5 scenario graph in data/processed (gitignored)")
     for path in graphs:
         graph = json.loads(path.read_text(encoding="utf-8"))
         config_path = path.with_name("trip_config.json")

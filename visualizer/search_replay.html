@@ -120,8 +120,8 @@ const tiles = {
   street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
 };
 const THEMES = {
-  dark: { grow: '#7CF5C0', done: '#3DDC97', glow: '#3DDC97', head: '#E9FFF5', bg: '#0B0F15', route: '#FF4D4D', stop: '#FF4D4D', greedy: '#9AA6B8' },
-  street: { grow: '#00A86B', done: '#16955F', glow: '#00C27A', head: '#0D284B', bg: '#E5E3DF', route: '#1565C0', stop: '#EF6C00', greedy: '#616161' },
+  dark: { grow: '#7CF5C0', done: '#3DDC97', glow: '#3DDC97', head: '#E9FFF5', bg: '#0B0F15', route: '#FF4D4D', routeName: 'Red', stop: '#FF4D4D', greedy: '#9AA6B8' },
+  street: { grow: '#00A86B', done: '#16955F', glow: '#00C27A', head: '#0D284B', bg: '#E5E3DF', route: '#1565C0', routeName: 'Blue', stop: '#EF6C00', greedy: '#616161' },
 };
 const START_BASEMAP = '__BASEMAP__' in THEMES ? '__BASEMAP__' : 'street';
 let TH = THEMES[START_BASEMAP]; tiles[START_BASEMAP].addTo(map);
@@ -266,7 +266,13 @@ function finale(now) {
     lineLayer.eachLayer(l => l.setStyle({ opacity: 0.35 })); glowLayer.eachLayer(l => l.setStyle({ opacity: 0.08 }));
     if (P.greedy) L.polyline(P.greedy.route_points, { color: TH.greedy, weight: 4, opacity: 0.9, dashArray: '8 8' }).addTo(finalLayer);
     finalLayer._opt = L.polyline([P.route_points[0] || [0, 0]], { color: TH.route, weight: 5, opacity: 1 }).addTo(finalLayer);
-    P.route.forEach((c, k) => { if (k > 0 && k < P.route.length - 1) markers[c].setStyle({ fillColor: TH.stop, radius: 9 }); });
+    // Only the stations where the plan charges are stops; other route nodes are driven through.
+    // During the search, charger fills show settle time and end in the same yellow as the
+    // charging marker, so the final frame returns every non-stop charger to its plain marker.
+    const stopSet = new Set(P.stop_nodes || []);
+    markers.forEach((m, c) => { if (P.nodes[c].type === 'charger' && !stopSet.has(c)) m.setStyle({ fillColor: m._base, radius: 5 }); });
+    stopSet.forEach(c => { if (P.nodes[c].type === 'charger') markers[c].setStyle({ fillColor: TH.stop, radius: 9 }); });
+    rings.forEach((r, c) => { if (r) r.setStyle({ opacity: stopSet.has(c) ? 0.9 : 0 }); });
   }
   if (P.route_points.length) { const pts = P.route_points, upto = Math.max(2, Math.ceil(pts.length * frac)); finalLayer._opt.setLatLngs(pts.slice(0, upto)); }
   current = null; drawGrid(frac); markers.forEach(m => m.bringToFront());
@@ -274,7 +280,7 @@ function finale(now) {
     const bn = el('banner');
     bn.innerHTML = P.feasible ? `<span class="opt">Optimal plan: ${P.total_time_minutes.toFixed(1)} min, ${P.stops} stop${P.stops === 1 ? '' : 's'}</span>` +
       (P.greedy ? `&nbsp;&nbsp;<span class="gr">vs greedy baseline: ${P.greedy.total_time_minutes.toFixed(1)} min</span>` : '') +
-      `<br><span class="gr">Red path: parent pointers followed back from the destination state. Half-drawn green roads were still in the queue when the search stopped.</span>`
+      `<br><span class="gr">${TH.routeName} path: parent pointers followed back from the destination state. Half-drawn green roads were still in the queue when the search stopped.</span>`
       : 'No feasible plan: the queue emptied before the destination was settled.';
     bn.style.display = 'block'; playing = false; el('play').textContent = 'Play'; return false;
   }

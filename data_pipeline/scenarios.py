@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -494,6 +495,19 @@ def write_scenario(scenario: dict[str, Any], output_dir: str | Path) -> Path:
     return root
 
 
+def unknown_scenario_ids(scenario_ids: list[str] | None) -> list[str]:
+    """The ids in ``scenario_ids`` that are not H5 scenarios, in the order given."""
+    if scenario_ids is None:
+        return []
+    known = {spec.scenario_id for spec in scenario_specs()}
+    return [scenario_id for scenario_id in scenario_ids if scenario_id not in known]
+
+
+def unknown_scenarios_message(unknown: list[str]) -> str:
+    valid = ", ".join(spec.scenario_id for spec in scenario_specs())
+    return f"unknown scenario id(s): {', '.join(unknown)}. Valid ids: {valid}"
+
+
 def build_all_scenarios(
     stations: list[dict],
     cache_dir: str | Path,
@@ -503,7 +517,13 @@ def build_all_scenarios(
     scenario_ids: list[str] | None = None,
     snapshot_path: str | Path | None = None,
 ) -> list[Path]:
-    """Build and write every requested H5 scenario. Returns written directories."""
+    """Build and write every requested H5 scenario. Returns written directories.
+
+    Raises ``ValueError`` when ``scenario_ids`` names a scenario that does not exist.
+    """
+    unknown = unknown_scenario_ids(scenario_ids)
+    if unknown:
+        raise ValueError(unknown_scenarios_message(unknown))
     wanted = set(scenario_ids) if scenario_ids is not None else None
     written: list[Path] = []
     for spec in scenario_specs():
@@ -611,6 +631,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional subset of scenario ids",
     )
     args = parser.parse_args(argv)
+
+    unknown = unknown_scenario_ids(args.only)
+    if unknown:
+        print(f"error: {unknown_scenarios_message(unknown)}", file=sys.stderr)
+        return 2
 
     if not args.snapshot.is_file():
         print(f"error: snapshot not found: {args.snapshot}")

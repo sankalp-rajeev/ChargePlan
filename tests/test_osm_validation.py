@@ -33,6 +33,8 @@ from experiments.osm_validation import (
 
 ox = pytest.importorskip("osmnx")
 nx = pytest.importorskip("networkx")
+# osmnx.nearest_nodes needs scikit-learn on an unprojected graph (the `roads` extra has it).
+pytest.importorskip("sklearn")
 
 SCENARIO = "no_charge_detroit_ann_arbor"
 LON_STEP = 0.05
